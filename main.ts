@@ -3,7 +3,7 @@ const V="#VALUE!",N="#N/A",R="#REF!",D="#DIV/0!",U="#NUM!",C="#CIRC!",M="#NAME?"
 const tn=v=>{if(pn(v))return v;if(pb(v))return v?1:0;if(v==null)return 0;if(er(v))throw v;let s=v.trim();if(!/^[+-]?\d*\.?\d+([eE][+-]?\d+)?%?$/.test(s))throw V;let n=+s.replace("%","");return/%$/.test(s)?n/100:n};
 const tt=v=>{if(ps(v))return v;if(v==null)return"";if(pb(v))return v?"TRUE":"FALSE";if(er(v))throw v;return""+ +v.toPrecision(15)};
 const tb=v=>{if(pb(v))return v;if(pn(v))return v!==0;if(v==null)return false;if(er(v))throw v;return/^true$/i.test(v)?true:/^false$/i.test(v)?false:(()=>{throw V})()};
-const rk=v=>pn(v)?0:ps(v)?1:2,nd=a=>{if(!a.length)throw V};
+const rk=v=>pn(v)?0:ps(v)?1:2,nd=a=>{if(!a.length)throw V},tw=a=>{if(a.length<2||a.length>3)throw V};
 const cmp=(a,b)=>{if(er(a))throw a;if(er(b))throw b;a??=pn(b)?0:ps(b)?"":false;b??=pn(a)?0:ps(a)?"":false;let t=rk(a),u=rk(b);if(t-u)return t-u;if(t==1)a=a.toLowerCase(),b=b.toLowerCase();return a<b?-1:a>b?1:0};
 const fi=r=>{if(!isFinite(r))throw U;return r};
 function tok(s){let t=[];for(let m of s.matchAll(/\d+\.?\d*|"(?:[^"]|"")*"|(\$?([A-Za-z])\$?(\d+))(?![\w.(])|[_A-Za-z][\w.]*|<>|<=|>=|\S/g)){let x=m[0];if(m[1])t.push(["r",m[2].charCodeAt(0)&31,+m[3]]);else if(/\d/.test(x[0]))t.push(["n",+x]);else if(x[0]=='"')t.push(["s",x.slice(1,-1).replace(/""/g,'"')]);else if(/\w/.test(x[0]))t.push(["w",x]);else t.push(["o",x])}return t}
@@ -11,7 +11,7 @@ let K=[],J=0,RF=[],MR;
 const vl=x=>Array.isArray(x)?x[0]=="c"?cv(x[1],x[2]):(()=>{throw V})():x;
 function pe(b,on){let t=K[J++],n,m=null,k=t[0];if(k=="n"|k=="s")n=t[1];else if(k=="r"){n=["c",t[1],t[2],t[1],t[2]];if(K[J]&&K[J][0]=="o"&&K[J][1]==":"){K[J++];let u=K[J++];n=["g",I(t[1],u[1]),I(t[2],u[2]),A(t[1],u[1]),A(t[2],u[2])]}m=n;RF.push(n);if(!on)n=0}else if(k=="w"){let w=t[1].toUpperCase();if(w=="TRUE"||w=="FALSE")n=w=="TRUE";else if(K[J]&&K[J][0]=="o"&&K[J][1]=="("){K[J++];n=call(w,on)}else{if(on)throw M;n=0}}else if(t[1]=="("){n=pe(0,on);K[J++]}else{let v=vl(pe(50,on));n=!on?0:t[1]=="-"?-tn(v):v}for(;;){let t=K[J];if(!t||t[0]!="o")break;let o=t[1],p="=<><=>=".includes(o)?10:o=="&"?20:o=="+"||o=="-"?30:o=="*"||o=="/"?40:o=="^"?50:o=="%"?60:0;if(p<=b)break;m=null;K[J++];n=ap(o,n,o=="%"?0:pe(p,on),on)}MR=m;return n}
 function ap(o,a,b,on){if(!on)return 0;a=vl(a);b=vl(b);if(o=="&")return tt(a)+tt(b);if("=<><=>=".includes(o)){let c=cmp(a,b);return eval("c"+({"=":"==","<>":"!="}[o]||o)+"0")}let x=tn(a),y=tn(b);if(o=="%")return x/100;if(o=="^"){if(x==0&&y<=0)throw y==0?U:D;return fi(x**y)}if(o=="/"&&y==0)throw D;return fi(o=="+"?x+y:o=="-"?x-y:o=="*"?x*y:x/y)}
-function call(w,on){let a=[],s;for(;K[J][1]!=")";){s=J;pe(0,false);a.push([MR,s]);if(K[J][1]==",")K[J++]}K[J++];if(!on)return 0;let h=F[w];if(!h)throw M;return h(a)}
+function call(w,on){let a=[],s;for(;K[J][1]!=")";){s=J;pe(0,false);a.push([MR,s]);if(K[J][1]==",")K[J++]}K[J++];s=J;if(!on)return 0;let h=F[w];if(!h)throw M;let r=h(a);J=s;return r}
 const ra=t=>t[0]||(J=t[1],pe(0,true));
 const va=t=>vl(ra(t));
 const gi=t=>Math.trunc(tn(va(t)));
@@ -27,10 +27,10 @@ function lr(a,l){if(!a.length||a.length>2)throw V;let t=tt(va(a[0])),n=1;if(a.le
 const vt=a=>{let v=va(a[0]);if(er(v))throw v;if(v==null)throw N;let t=a[1][0];if(!t)throw V;return[v,t,t.slice(1)]};
 const F={SUM:a=>agg(a,0),AVERAGE:a=>agg(a,1),MIN:a=>agg(a,2),MAX:a=>agg(a,3),
 COUNT:a=>{nd(a);let n=0;for(let x of a){let y;try{y=ra(x)}catch(e){continue}let cs=rc(y);if(cs){for(let v of cs)if(pn(v))n++}else if(pn(y)||pb(y))n++;else if(ps(y))try{tn(y);n++}catch(e){}}return n},
-IF:a=>{if(a.length<2||a.length>3)throw V;let c=tb(va(a[0]));return c?va(a[1]):a.length>2?va(a[2]):false},
+IF:a=>{tw(a);let c=tb(va(a[0]));return c?va(a[1]):a.length>2?va(a[2]):false},
 VLOOKUP:a=>{if(a.length<3||a.length>4)throw V;let q=vt(a),v=q[0],t=q[2],col=gi(a[2]),ap=a.length>3?tb(va(a[3])):true;if(col<1)throw V;if(col>t[2]-t[0]+1)throw R;let p=lk(v,rc(["g",t[0],t[1],t[0],t[3]]),ap?1:0);if(p<0)throw N;return cv(t[0]+col-1,t[1]+p)},
-INDEX:a=>{if(a.length<2||a.length>3)throw V;let t=a[0][0];if(!t)throw V;let q=t.slice(1),row,col,n=gi(a[1]),h=q[3]-q[1]+1,w=q[2]-q[0]+1;if(a.length==2){if(h==1&&w>1)col=n,row=1;else row=n,col=1}else row=n,col=gi(a[2]);if(row<1||col<1)throw V;if(row>h||col>w)throw R;return cv(q[0]+col-1,q[1]+row-1)},
-MATCH:a=>{if(a.length<2||a.length>3)throw V;let q=vt(a),v=q[0],t=q[2],ty=1,n;if(a.length>2)ty=(n=gi(a[2]))>0?1:n<0?-1:0;if(t[3]>t[1]&&t[2]>t[0])throw N;let p=lk(v,rc(q[1]),ty);if(p<0)throw N;return p+1},
+INDEX:a=>{tw(a);let t=a[0][0];if(!t)throw V;let q=t.slice(1),row,col,n=gi(a[1]),h=q[3]-q[1]+1,w=q[2]-q[0]+1;if(a.length==2){if(h==1&&w>1)col=n,row=1;else row=n,col=1}else row=n,col=gi(a[2]);if(row<1||col<1)throw V;if(row>h||col>w)throw R;return cv(q[0]+col-1,q[1]+row-1)},
+MATCH:a=>{tw(a);let q=vt(a),v=q[0],t=q[2],ty=1,n;if(a.length>2)ty=(n=gi(a[2]))>0?1:n<0?-1:0;if(t[3]>t[1]&&t[2]>t[0])throw N;let p=lk(v,rc(q[1]),ty);if(p<0)throw N;return p+1},
 CONCAT:a=>{nd(a);let s="";for(let x of a){let y=ra(x),cs=rc(y);if(cs){for(let v of cs)s+=tt(v)}else s+=tt(y)}return s},
 LEFT:a=>lr(a,true),RIGHT:a=>lr(a,false),
 LEN:a=>{if(a.length!=1)throw V;return tt(va(a[0])).length},
